@@ -1,12 +1,21 @@
 import gradio as gr
 from transformers import AutoModelForSequenceClassification, AutoTokenizer, pipeline
 
+# Modeli ve tokenizer'ı başta yükle
 model = AutoModelForSequenceClassification.from_pretrained("savasy/bert-base-turkish-sentiment-cased")
 tokenizer = AutoTokenizer.from_pretrained("savasy/bert-base-turkish-sentiment-cased")
 
-def greet(text):
-    pipe = pipeline("sentiment-analysis", tokenizer=tokenizer, model=model)
-    return pipe(text)[0]['label']
-    
-iface = gr.Interface(fn=greet, inputs=gr.inputs.Textbox(placeholder="Lütfen Cümle Giriniz...", lines=5), outputs="text")
+# Pipeline'ı 1 kez oluştur (her çağrıda yeniden oluşturmak yavaşlatır)
+pipe = pipeline("sentiment-analysis", model=model, tokenizer=tokenizer)
+
+# Fonksiyon: metin → duygu etiketi
+def analyze(text):
+    result = pipe(text)[0]
+    return f"{result['label']} ({round(result['score']*100, 2)}%)"
+
+# Gradio arayüzü
+iface = gr.Interface(fn=analyze,
+                     inputs=gr.Textbox(placeholder="Lütfen cümle giriniz...", lines=4),
+                     outputs="text",
+                     title="Türkçe Duygu Analizi")
 iface.launch()
